@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe Interactivo: Modelos de Delivery de Maestrías</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Stone & Amber -->
+    <!-- Application Structure Plan: Designed a 3-tab SPA ("Visión General", "Análisis Comparativo", "Inspiración Estratégica") to match a decision-maker's workflow. "Visión General" synthesizes the report's key disruptive themes into a new bar chart for a high-level data summary. "Análisis Comparativo" is the core interactive tool, using a master-detail pattern with filters (JS-driven) to allow users to explore and compare the 7 benchmarked programs non-linearly. "Inspiración Estratégica" isolates the "So what?" for the target audience (EGADE) by consolidating all actionable insights into one view. This IA transforms a static report into an explorable tool. -->
+    <!-- Visualization & Content Choices: 1. (Report Summary) -> Goal: Synthesize -> Viz: Horizontal Bar Chart (Chart.js/Canvas) -> Interaction: Static view -> Justification: Quantifies the prevalence of the 3 key disruptive themes (Action, IA, Immersion) found across the 7 programs, providing an instant summary. 2. (7 Programs List) -> Goal: Explore/Compare -> Viz: Master-Detail Layout (Filterable Grid + Detail Pane) -> Interaction: User clicks theme filters (JS show/hide grid items) or clicks a program card (JS event listener populates detail pane from a JS data object). -> Justification: This is the primary interactive tool, enabling user-driven, non-linear exploration and comparison, which is the main goal of a benchmarking report. 3. (Inspiración Points) -> Goal: Actionable Insights -> Viz: Thematic Card Grid (HTML/Tailwind) -> Interaction: Static (read) -> Justification: Consolidates all key takeaways for the target audience into a scannable, actionable summary. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfcfb; 
+            color: #1c1917; 
+        }
+        .nav-button {
+            transition: all 0.2s ease-in-out;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-button.active {
+            border-bottom-color: #d97706; 
+            color: #92400e; 
+            font-weight: 600;
+        }
+        .filter-button {
+            transition: all 0.2s ease-in-out;
+        }
+        .filter-button.active {
+            background-color: #fef3c7; 
+            color: #92400e; 
+            font-weight: 700;
+            border-color: #fcd34d; 
+        }
+        .program-card {
+            transition: all 0.2s ease-in-out;
+            border: 1px solid #e7e5e4; 
+        }
+        .program-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border-color: #fcd34d;
+        }
+        .program-card.active {
+             background-color: #fffbeb; 
+             border-color: #d97706; 
+             transform: none;
+             box-shadow: none;
+        }
+        #detail-pane {
+            transition: all 0.3s ease-in-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px; 
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+                max-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-amber-800 mb-2">Informe Interactivo: Modelos de Delivery Disruptivos</h1>
+            <p class="text-lg text-stone-700 max-w-3xl mx-auto">
+                Un análisis de 7 programas globales que redefinen la experiencia del estudiante de maestría (MBA, MSc) a través de modelos de entrega innovadores.
+            </p>
+        </header>
+
+        <nav class="flex justify-center border-b border-stone-200 mb-8">
+            <button data-tab="overview" class="nav-button py-3 px-4 md:px-6 text-stone-600 active">
+                Visión General
+            </button>
+            <button data-tab="compare" class="nav-button py-3 px-4 md:px-6 text-stone-600">
+                Análisis Comparativo
+            </button>
+            <button data-tab="inspiration" class="nav-button py-3 px-4 md:px-6 text-stone-600">
+                Inspiración Estratégica
+            </button>
+        </nav>
+
+        <main>
+            <section data-content="overview" class="space-y-8">
+                <div class="bg-white p-6 md:p-8 rounded-lg shadow-sm border border-stone-200">
+                    <h2 class="text-2xl font-bold text-amber-700 mb-4">Resumen Ejecutivo y Temas Clave</h2>
+                    <p class="text-stone-700 mb-6 max-w-4xl mx-auto">
+                        Este análisis identifica 7 programas de maestría que han superado los modelos híbridos simples. El enfoque está en formatos que reestructuran fundamentalmente la experiencia de aprendizaje. Nuestro análisis revela tres temas disruptivos principales que definen a estos programas de élite: el aprendizaje-acción (Action Learning) radical, la integración profunda de IA y analítica en el *método* de enseñanza, y la inmersión residencial/global como una herramienta pedagógica clave.
+                    </p>
+                    <p class="text-stone-700 mb-6 max-w-4xl mx-auto">
+                        El siguiente gráfico cuantifica cuántos de los 7 programas analizados utilizan prominentemente estos temas como un pilar central de su modelo de entrega.
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="themeChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section data-content="compare" class="hidden space-y-8">
+                <div class="bg-white p-6 md:p-8 rounded-lg shadow-sm border border-stone-200">
+                    <h2 class="text-2xl font-bold text-amber-700 mb-4">Análisis Comparativo de Programas</h2>
+                    <p class="text-stone-700 mb-6">
+                        Explore los 7 programas innovadores. Use los filtros para aislar programas por tema disruptivo y seleccione un programa para ver su análisis detallado.
+                    </p>
+                    
+                    <div class="flex flex-wrap justify-center gap-2 mb-8">
+                        <button data-filter="all" class="filter-button active text-sm font-semibold py-2 px-4 rounded-full border border-stone-300">
+                            Ver Todos (7)
+                        </button>
+                        <button data-filter="action" class="filter-button text-sm font-semibold py-2 px-4 rounded-full border border-stone-300">
+                            Action Learning (3)
+                        </button>
+                        <button data-filter="ai" class="filter-button text-sm font-semibold py-2 px-4 rounded-full border border-stone-300">
+                            IA y Analítica (2)
+                        </button>
+                        <button data-filter="immersion" class="filter-button text-sm font-semibold py-2 px-4 rounded-full border border-stone-300">
+                            Inmersión Global (5)
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-8">
+                        <button data-program="asb" data-themes='["action", "immersion"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">ASB (MIT)</span>
+                            <span class="block text-xs text-stone-500">Action Learning</span>
+                        </button>
+                        <button data-program="cmu" data-themes='["ai"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">Carnegie Mellon</span>
+                            <span class="block text-xs text-stone-500">IA Integrada</span>
+                        </button>
+                        <button data-program="nyu" data-themes='["action", "immersion"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">NYU Stern</span>
+                            <span class="block text-xs text-stone-500">Inmersión Eco.</span>
+                        </button>
+                        <button data-program="minerva" data-themes='["immersion"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">Minerva (KGI)</span>
+                            <span class="block text-xs text-stone-500">Rotación Global</span>
+                        </button>
+                        <button data-program="ie" data-themes='["immersion"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">IE Business</span>
+                            <span class="block text-xs text-stone-500">Liquid Learning</span>
+                        </button>
+                        <button data-program="imperial" data-themes='["ai", "action"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">Imperial College</span>
+                            <span class="block text-xs text-stone-500">Consulting Project</span>
+                        </button>
+                        <button data-program="hec" data-themes='["immersion"]' class="program-card text-center p-3 rounded-lg">
+                            <span class="font-bold text-sm text-stone-800">HEC Paris</span>
+                            <span class="block text-xs text-stone-500">Especialización</span>
+                        </button>
+                    </div>
+                    
+                    <div id="detail-pane" class="bg-stone-50 p-6 rounded-lg border border-stone-200 min-h-[300px]">
+                        <p class="text-center text-stone-500 pt-16">Seleccione un programa para ver el análisis detallado.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section data-content="inspiration" class="hidden space-y-8">
+                 <div class="bg-white p-6 md:p-8 rounded-lg shadow-sm border border-stone-200">
+                    <h2 class="text-2xl font-bold text-amber-700 mb-4">Inspiración Estratégica para EGADE</h2>
+                    <p class="text-stone-700 mb-6">
+                        A continuación, se consolidan las ideas clave y puntos de inspiración derivados del análisis de estos 7 programas, adaptados para la consideración estratégica de EGADE.
+                    </p>
+                    <div id="inspiration-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    </div>
+                 </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 text-stone-500 text-sm">
+            <p>&copy; 2025. Análisis Estratégico de Modelos de Negocio Educativos. Todos los derechos reservados.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const programData = {
+            asb: {
+                name: "Asia School of Business (ASB) en colaboración con MIT Sloan",
+                program: "MBA (Full-Time)",
+                format: "El currículo de 20 meses se estructura en torno a 5 módulos de 'Action Learning' (AL). Los estudiantes pasan más de 8 meses fuera del campus, trabajando en equipos dentro de empresas anfitrionas en toda Asia y el mundo. Estos no son 'proyectos de verano'; son el núcleo del programa.",
+                value: "Crea 'veteranos' de negocios globales, no solo 'graduados'. El estudiante egresa con un portafolio de 5 proyectos de consultoría de alto impacto en diferentes industrias y países. La ventaja es una experiencia laboral acelerada y una resiliencia probada.",
+                inspiration: "Inspiración para EGADE: Escalar la profundidad y duración de los proyectos de 'Action Learning', convirtiéndolos en el eje central del último año del MBA o MBM, utilizando la red de socios de EGADE en LATAM como anfitriones.",
+                themes: ["action", "immersion"]
+            },
+            cmu: {
+                name: "Carnegie Mellon University (Tepper)",
+                program: "Full-Time MBA",
+                format: "El diferenciador de Tepper no es enseñar IA, sino usar IA para enseñar. Su modelo se basa en un 'Management Science Core' donde la analítica es el lenguaje común. Utilizan tutores de IA adaptativos para nivelar a los estudiantes y liberar a la facultad para la síntesis estratégica.",
+                value: "Garantiza fluidez analítica y de IA a nivel gerencial. Los graduados son líderes que pueden dirigir equipos técnicos y tomar decisiones basadas en modelos complejos. La ventaja es una credibilidad bilingüe (negocios y tecnología).",
+                inspiration: "Inspiración para EGADE: Más allá del MSc in Business Analytics, la inspiración es 'Tepper-izar' el MBA y el MBM: inyectar módulos de analítica aplicada y ciencia de datos dentro de las materias centrales y experimentar con co-pilotos de IA.",
+                themes: ["ai"]
+            },
+            nyu: {
+                name: "NYU Stern",
+                program: "Tech MBA y Fashion & Luxury MBA (MBAs de 1 año)",
+                format: "Estos programas de 1 año abandonan el 'internship' de verano. El delivery se basa en 'Stern Solutions' (proyectos de consultoría reales integrados) e Inmersiones Residenciales obligatorias en ecosistemas clave (Silicon Valley, capitales de la moda en Europa).",
+                value: "Especialización de industria con credibilidad instantánea. El estudiante 'practica' en la industria desde el día 1, construyendo un portafolio y una red hiper-enfocada, permitiendo un pivote de carrera en solo 12 meses.",
+                inspiration: "Inspiración para EGADE: Crear 'verticales' de MBA o MBM de 1 año enfocadas en las fortalezas de LATAM (ej. 'AgriTech MBA', 'FinTech LATAM MBA') que reemplacen el internship con 'Sprints de Consultoría' e inmersiones.",
+                themes: ["action", "immersion"]
+            },
+            minerva: {
+                name: "Minerva Schools at KGI",
+                program: "MSc in Decision Analysis",
+                format: "El 100% de las clases se imparte en la plataforma 'Forum' (aprendizaje activo). El delivery clave es la rotación residencial no opcional: los estudiantes viven y aprenden en cohortes, moviéndose cada semestre a una ciudad global diferente (Berlín, Buenos Aires, Seúl, etc.).",
+                value: "Desarrollo de una competencia intercultural y adaptabilidad radicales. Los estudiantes aprenden a analizar problemas complejos mientras navegan activamente por nuevos entornos culturales, regulatorios y de negocios cada pocos meses.",
+                inspiration: "Inspiración para EGADE: Para el MBM, un modelo 'Minerva-Lite': un programa con residencias obligatorias de un trimestre cada una en las diferentes sedes de EGADE (Monterrey, CDMX, Lima) y aliados, con proyectos locales.",
+                themes: ["immersion"]
+            },
+            ie: {
+                name: "IE Business School",
+                program: "Tech MBA",
+                format: "Su modelo de 'Liquid Learning' combina un componente online asíncrono de alta producción con 'períodos residenciales de alto impacto' en Madrid y 'Global Immersion Weeks' en hubs como San Francisco o Shanghai. También se centra en 'Labs' para construir prototipos.",
+                value: "Flexibilidad de élite sin sacrificar el networking global. Permite a profesionales transformar su carrera hacia la tecnología sin una pausa laboral total, pero dándoles los puntos de contacto cruciales de un MBA full-time.",
+                inspiration: "Inspiración para EGADE: Perfeccionar el modelo híbrido de EGADE para que los módulos presenciales sean 'experiencias cumbre' inmersivas y temáticas (ej. 'Semana FinTech en CDMX'), en lugar de solo clases en el campus.",
+                themes: ["immersion"]
+            },
+            imperial: {
+                name: "Imperial College Business School",
+                program: "MSc Business Analytics",
+                format: "Comienza con 'bootcamps' intensivos de habilidades (Python, R, SQL). Su elemento disruptivo es el 'Consulting Project' final: los estudiantes trabajan a tiempo completo (8-10 semanas) en las oficinas de un cliente resolviendo un problema de datos real.",
+                value: "Empleabilidad casi garantizada con experiencia laboral relevante. El estudiante se gradúa con una 'pasantía de consultoría' de alto nivel completada, que a menudo se convierte en una oferta de trabajo. Cierra la brecha entre teoría y práctica.",
+                inspiration: "Inspiración para EGADE: Reforzar el MSc in Business Analytics de EGADE asegurando un proyecto de consultoría final de tiempo completo (no solo un 'capstone') como requisito de graduación, usando la red de socios.",
+                themes: ["ai", "action"]
+            },
+            hec: {
+                name: "HEC Paris",
+                program: "MBA (Full-Time)",
+                format: "El MBA de 16 meses innova en su fase de personalización de 8 meses. Los estudiantes eligen una especialización (ej. 'Innovación Digital') impartida en formato de proyecto/laboratorio. Integran experiencias como el 'MBA Tournament' y el 'HEC-42 Startup Launchpad'.",
+                value: "Profundidad de especialización con desarrollo de 'soft skills'. Mientras otros ofrecen electivas, HEC ofrece una inmersión profunda. El delivery experiencial (MBAT, labs) asegura que los estudiantes desarrollen liderazgo y resiliencia.",
+                inspiration: "Inspiración para EGADE: Estructurar el segundo año del MBA full-time no alrededor de electivas sueltas, sino de 'Tracks de Especialización' intensivos y basados en proyectos (ej. 'Capital Privado en LATAM', 'Transformación Digital de Empresas Familiares').",
+                themes: ["immersion"]
+            }
+        };
+
+        const themeChartData = {
+            labels: ['Action Learning Radical', 'Integración Profunda IA/Analítica', 'Inmersión Global/Residencial'],
+            datasets: [{
+                label: '# de Programas (de 7)',
+                data: [3, 2, 5], 
+                backgroundColor: [
+                    'rgba(217, 119, 6, 0.7)', 
+                    'rgba(168, 85, 247, 0.7)', 
+                    'rgba(37, 99, 235, 0.7)' 
+                ],
+                borderColor: [
+                    'rgb(217, 119, 6)',
+                    'rgb(168, 85, 247)',
+                    'rgb(37, 99, 235)'
+                ],
+                borderWidth: 1
+            }]
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('[data-tab]');
+            const contents = document.querySelectorAll('[data-content]');
+            const filters = document.querySelectorAll('[data-filter]');
+            const programCards = document.querySelectorAll('[data-program]');
+            const detailPane = document.getElementById('detail-pane');
+            const inspirationList = document.getElementById('inspiration-list');
+            let activeProgramCard = null;
+
+            function showTab(tabName) {
+                contents.forEach(content => {
+                    content.classList.toggle('hidden', content.dataset.content !== tabName);
+                });
+                tabs.forEach(tab => {
+                    tab.classList.toggle('active', tab.dataset.tab === tabName);
+                });
+            }
+
+            function applyFilter(filter) {
+                filters.forEach(f => f.classList.toggle('active', f.dataset.filter === filter));
+                programCards.forEach(card => {
+                    const themes = JSON.parse(card.dataset.themes);
+                    const show = (filter === 'all' || themes.includes(filter));
+                    card.classList.toggle('hidden', !show);
+                });
+            }
+
+            function showProgramDetails(programKey) {
+                const data = programData[programKey];
+                if (!data) return;
+
+                if (activeProgramCard) {
+                    activeProgramCard.classList.remove('active');
+                }
+                activeProgramCard = document.querySelector(`[data-program="${programKey}"]`);
+                activeProgramCard.classList.add('active');
+
+                detailPane.innerHTML = `
+                    <h3 class="text-xl font-bold text-amber-800 mb-1">${data.name}</h3>
+                    <p class="text-sm font-semibold text-stone-600 mb-4">${data.program}</p>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Formato de Delivery Único</h4>
+                            <p class="text-stone-700 text-sm">${data.format}</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Propuesta de Valor Diferenciada</h4>
+                            <p class="text-stone-700 text-sm">${data.value}</p>
+                        </div>
+                        <div class="bg-amber-50 p-3 rounded-md border border-amber-200">
+                            <h4 class="font-semibold text-amber-900">✨ Inspiración para EGADE</h4>
+                            <p class="text-amber-800 text-sm">${data.inspiration.replace('Inspiración para EGADE: ', '')}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function populateInspiration() {
+                let inspirationHTML = '';
+                for (const key in programData) {
+                    const data = programData[key];
+                    inspirationHTML += `
+                        <div class="bg-stone-50 p-4 rounded-lg border border-stone-200 shadow-sm">
+                            <h4 class="font-semibold text-stone-800 mb-2">${data.name}</h4>
+                            <p class="text-sm text-stone-700">${data.inspiration.replace('Inspiración para EGADE: ', '')}</p>
+                        </div>
+                    `;
+                }
+                inspirationList.innerHTML = inspirationHTML;
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => showTab(tab.dataset.tab));
+            });
+
+            filters.forEach(filter => {
+                filter.addEventListener('click', () => applyFilter(filter.dataset.filter));
+            });
+
+            programCards.forEach(card => {
+                card.addEventListener('click', () => showProgramDetails(card.dataset.program));
+            });
+
+            const ctx = document.getElementById('themeChart').getContext('2d');
+            const themeChart = new Chart(ctx, {
+                type: 'bar',
+                data: themeChartData,
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#e7e5e4' 
+                            },
+                            ticks: {
+                                color: '#78716c',
+                                stepSize: 1
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#44403c',
+                                font: {
+                                    weight: 600
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#1c1917',
+                            titleFont: {
+                                size: 14
+                            },
+                            bodyFont: {
+                                size: 12
+                            },
+                            displayColors: false,
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const item = tooltipItems[0];
+                                    let label = item.chart.data.labels[item.dataIndex];
+                                    if (Array.isArray(label)) {
+                                      return label.join(' ');
+                                    } else {
+                                      return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            showTab('overview');
+            applyFilter('all');
+            populateInspiration();
+        });
+    </script>
+
+</body>
+</html>
+
